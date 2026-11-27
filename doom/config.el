@@ -31,7 +31,7 @@
 ;; There are two ways to load a theme. Both assume the theme is installed and
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
-(setq doom-font (font-spec :family "SauceCodePro Nerd Font" :size 14))
+(setq doom-font (font-spec :family "Adwaita Mono" :size 13))
 (setq doom-theme 'doom-gruvbox)
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
@@ -155,7 +155,7 @@
   (setq dired-omit-files (concat dired-omit-files "\\|^\\..+$")))
 (add-hook 'dired-mode-hook 'dired-omit-mode)
 
-; pushes the dashboard further away (useful only if the font size is 13 or larger, since anything bigger than that kinda causes the dashboard to no longer fit on the screen)
+; pushes the dashboard further away (useful only if the font size is 13 or larger, since anything bigger than that causes the dashboard to no longer fit on the screen)
 (defun my/doom-dashboard-font-size ()
   (face-remap-add-relative 'default :height 90)
   (face-remap-add-relative 'doom-dashboard-banner :height 90))
@@ -218,6 +218,106 @@
 (advice-add '+doom-dashboard-resize-h
             :after
             #'my/doom-dashboard-fix-vertical-centering)
+
+; org capture
+(after! org
+  (defvar my/org-task-files-directory "~/notes/org/")
+
+  (defun my/org-select-task-file ()
+    (let* ((root (file-name-as-directory
+                  (expand-file-name my/org-task-files-directory)))
+           (todo (expand-file-name "todo.org" root))
+           (files (directory-files-recursively
+                   root "\\.org\\'"))
+           (enabled nil))
+
+      ;; Find files containing #+tasks: y
+      (dolist (file files)
+        (when
+            (with-temp-buffer
+              (insert-file-contents file)
+              (goto-char (point-min))
+              (let ((case-fold-search t))
+                (re-search-forward
+                 "^[ \t]*#\\+tasks:[ \t]*y[ \t]*$"
+                 nil t)))
+          (push file enabled)))
+
+      ;; todo.org is always included
+      (setq enabled (delete-dups (cons todo enabled)))
+
+      ;; Skip selection if todo.org is the only option
+      (if (= (length enabled) 1)
+          todo
+
+        ;; Ask which file to use
+        (let* ((choices
+                (mapcar
+                 (lambda (file)
+                   (cons (file-relative-name file root) file))
+                 enabled))
+               (choice
+                (completing-read
+                 "File:"
+                 (mapcar #'car choices)
+                 nil t)))
+          (cdr (assoc choice choices)))))))
+
+
+(after! org
+  (defun my/org-capture-task-target ()
+    (let* ((targets
+            (delq nil
+                  (org-map-entries
+                   (lambda ()
+                     (unless (org-get-todo-state)
+                       (cons
+                        (substring-no-properties
+                         (org-display-outline-path nil t "/" t))
+                        (point-marker))))
+                   nil 'file))))
+      (if (null targets)
+          (progn
+            (goto-char (point-max))
+            (unless (bolp) (insert "\n")))
+        (let* ((headings
+                (delete-dups
+                 (cons "inbox" (mapcar #'car targets))))
+               (choice
+                (completing-read
+                 "Heading: "
+                 headings nil t nil nil "inbox"))
+               (marker (cdr (assoc choice targets))))
+          (if marker
+              (goto-char marker)
+            (goto-char (point-max))
+            (unless (bolp) (insert "\n"))
+            (insert "* inbox\n")
+            (forward-line -1)))))))
+
+(after! org
+  (setq org-capture-templates
+        '(("t" "task" entry
+             (file+function my/org-select-task-file
+                            my/org-capture-task-target)
+             "* TODO %?\n"
+             :empty-lines 0)
+
+          ("r" "refile" item
+           (file "~/notes/org/refile.org")
+           "- %?\n"
+           :empty-lines 1)
+
+          ("i" "idea" item
+           (file "~/notes/org/ideas.org")
+           "- %?\n"
+           :prepend t
+           :empty-lines 1)
+
+          ("e" "english" checkitem
+           (file+headline "~/notes/org/english.org" "learn")
+           nil
+           :empty-lines 0))))
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `after!' block, otherwise Doom's defaults may override your settings. E.g.
