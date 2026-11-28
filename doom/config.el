@@ -285,7 +285,7 @@
                  (cons "inbox" (mapcar #'car targets))))
                (choice
                 (completing-read
-                 "Heading: "
+                 "Heading:"
                  headings nil t nil nil "inbox"))
                (marker (cdr (assoc choice targets))))
           (if marker
@@ -303,9 +303,9 @@
              "* TODO %?\n"
              :empty-lines 0)
 
-          ("r" "refile" item
+          ("r" "refile" plain
            (file "~/notes/org/refile.org")
-           "- %?\n"
+           "%?\n"
            :empty-lines 1)
 
           ("i" "idea" item
