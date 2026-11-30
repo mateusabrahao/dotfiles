@@ -56,16 +56,16 @@
   padding: 2px !important;
 }
 
-/*order of icons in the url bar*/
+/*order of icons in the URL bar*/
 #urlbar-zoom-button { order: 98; }
 #userContext-icons { order: 99; }
 
-/*reduce the size of the container's dot*/
+/*reduce the size of the container's icon*/
 #userContext-icons #userContext-indicator {
   transform: scale(0.75) !important;
 }
 
-/*make inactive icons slightly transparent*/
+/*make inactive icons slightly transparent in the URL bar*/
 #trust-icon-container:not([open]), #identity-box:not(:has([open])), #page-action-buttons .urlbar-page-action:not([open]) {
   opacity: 0.7 !important;
 }
