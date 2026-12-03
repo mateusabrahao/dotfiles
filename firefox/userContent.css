@@ -102,37 +102,22 @@
       opacity: 1 !important;
       visibility: visible !important;
     }
- 
-    /*audio badge*/
-    .Tab .t-box {
-        --audio-btn-offset: 0px !important;
-    }
 
-    .Tab .audio {
+    /*audio badge*/
+    @media (max-width: 160px) {
+      .Tab .audio {
         margin-left: 5px !important;
         top: 8px !important;
-        left: 12px !important;
+        left: 10px !important;
         width: 12px !important;
-    }
+      }
 
-    .Tab .audio-icon {
+      .Tab .audio-icon {
         border-radius: 50% !important;
         width: 12px !important;
         height: 12px !important;
         box-sizing: border-box !important;
-    }
-
-    .Tab[data-active="true"] .audio-icon {
-        background-color: var(--tabs-activated-bg) !important;
-    }
-
-    .Tab[data-active="false"] .audio-icon,
-    .Tab:not([data-active="true"]) .audio-icon {
-        background-color: var(--frame-el-overlay-hover-bg) !important;
-    }
-
-    .Tab:not([data-active="true"]):not(:hover) .audio-icon {
-        background-color: var(--frame-bg) !important;
+      }
     }
 
     /*new tab icon*/
