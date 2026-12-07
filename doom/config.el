@@ -221,7 +221,7 @@
 
 ; org capture
 (after! org
-  (defvar my/org-task-files-directory "~/notes/org/")
+  (defvar my/org-task-files-directory "~/org/")
 
   (defun my/org-select-task-file ()
     (let* ((root (file-name-as-directory
@@ -305,18 +305,18 @@
              :empty-lines 0)
 
           ("r" "refile" plain
-           (file "~/notes/org/refile.org")
+           (file "~/org/refile.org")
            "%?\n"
            :empty-lines 1)
 
           ("i" "idea" item
-           (file "~/notes/org/ideas.org")
+           (file "~/org/ideas.org")
            "- %?\n"
            :prepend t
            :empty-lines 1)
 
           ("e" "english" checkitem
-           (file+function "~/notes/org/english.org"
+           (file+function "~/org/notes/english.org"
                           my/org-capture-english-target)
            nil
            :empty-lines 0))))
