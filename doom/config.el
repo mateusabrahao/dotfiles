@@ -40,12 +40,12 @@
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/notes/org/")
-(setq org-roam-directory (file-truename "~/notes/roam/"))
+(setq org-directory "~/org/")
+(setq org-roam-directory (file-truename "~/org/roam/"))
 (setq org-agenda-files (list org-directory))
 
-(setq org-id-locations-file "~/notes/roam/.orgids")
-(setq org-attach-id-dir "~/notes/roam/.attach/")
+(setq org-id-locations-file "~/org/roam/.orgids")
+(setq org-attach-id-dir "~/org/roam/.attach/")
 
 (setq org-roam-file-extensions '("org"))
 
@@ -280,20 +280,21 @@
           (progn
             (goto-char (point-max))
             (unless (bolp) (insert "\n")))
-        (let* ((headings
-                (delete-dups
-                 (cons "inbox" (mapcar #'car targets))))
-               (choice
-                (completing-read
-                 "Heading:"
-                 headings nil t nil nil "inbox"))
-               (marker (cdr (assoc choice targets))))
+          (let* ((headings (delete-dups (mapcar #'car targets)))
+                 (choice (completing-read "Heading: " headings nil t))
+                 (marker (cdr (assoc choice targets))))
+            (goto-char marker))
           (if marker
               (goto-char marker)
             (goto-char (point-max))
             (unless (bolp) (insert "\n"))
             (insert "* inbox\n")
-            (forward-line -1)))))))
+            (forward-line -1))))))
+
+(defun my/org-capture-english-target ()
+  (goto-char (point-max))
+  (unless (bolp)
+    (insert "\n")))
 
 (after! org
   (setq org-capture-templates
@@ -315,7 +316,8 @@
            :empty-lines 1)
 
           ("e" "english" checkitem
-           (file+headline "~/notes/org/english.org" "learn")
+           (file+function "~/notes/org/english.org"
+                          my/org-capture-english-target)
            nil
            :empty-lines 0))))
 
