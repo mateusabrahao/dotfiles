@@ -122,7 +122,7 @@
 
 (defun my/capture-today ()
   (interactive)
-  (let* ((dir "~/notes/daily/")
+  (let* ((dir "~/org/daily/")
          (date (format-time-string "%Y-%m-%d"))
          (file (expand-file-name (concat date ".org") dir))
          (template (abbrev-expansion "today")))
