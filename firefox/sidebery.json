@@ -48,7 +48,7 @@
         "warnOnMultiTabClose": "collapsed",
         "activateLastTabOnPanelSwitching": true,
         "activateLastTabOnPanelSwitchingLoadedOnly": true,
-        "switchPanelAfterSwitchingTab": "always",
+        "switchPanelAfterSwitchingTab": "no",
         "tabRmBtn": "hover",
         "activateAfterClosing": "prev_act",
         "activateAfterClosingStayInPanel": false,
