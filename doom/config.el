@@ -124,20 +124,41 @@
   (interactive)
   (let* ((dir "~/org/daily/")
          (date (format-time-string "%Y-%m-%d"))
+         (weekday (format-time-string "%a" nil "C"))
          (file (expand-file-name (concat date ".org") dir))
          (template (abbrev-expansion "today")))
     (unless (file-exists-p file)
       (make-directory dir t)
       (with-temp-file file
-        (insert (format "#+title: %s\n%s"
+        (insert (format "#+title: %s %s\n%s"
                         date
+                        weekday
                         template))))
+    (find-file file)))
+
+(defun my/capture-yesterday ()
+  (interactive)
+  (let* ((dir "~/org/daily/")
+         (yesterday (time-subtract (current-time) (days-to-time 1)))
+         (date (format-time-string "%Y-%m-%d" yesterday))
+         (weekday (format-time-string "%a" yesterday "C"))
+         (file (expand-file-name (concat date ".org") dir))
+         (template (abbrev-expansion "today")))
+    (unless (file-exists-p file)
+      (make-directory dir t)
+      (with-temp-file file
+        (insert (format "#+title: %s %s\n%s"
+                        date
+                        weekday
+                        (or template "")))))
     (find-file file)))
 
 (map! :leader
       :prefix ("i" . "insert")
       :desc "Capture today"
       "h" #'my/capture-today
+      :desc "Goto yesterday"
+      "y" #'my/goto-yesterday
       :desc "Org directory"
       "o" (lambda ()
             (interactive)
@@ -221,6 +242,8 @@
 
 ; org capture
 (after! org
+
+  ;; tasks
   (defvar my/org-task-files-directory "~/org/")
 
   (defun my/org-select-task-file ()
@@ -230,8 +253,6 @@
            (files (directory-files-recursively
                    root "\\.org\\'"))
            (enabled nil))
-
-      ;; Find files containing #+tasks: y
       (dolist (file files)
         (when
             (with-temp-buffer
@@ -243,14 +264,10 @@
                  nil t)))
           (push file enabled)))
 
-      ;; todo.org is always included
       (setq enabled (delete-dups (cons todo enabled)))
 
-      ;; Skip selection if todo.org is the only option
       (if (= (length enabled) 1)
           todo
-
-        ;; Ask which file to use
         (let* ((choices
                 (mapcar
                  (lambda (file)
@@ -258,51 +275,90 @@
                  enabled))
                (choice
                 (completing-read
-                 "File:"
+                 "File: "
                  (mapcar #'car choices)
                  nil t)))
-          (cdr (assoc choice choices)))))))
+          (cdr (assoc choice choices))))))
 
+(defvar my/org-capture-link-url nil)
+(defvar my/org-capture-link-description nil)
 
-(after! org
-  (defun my/org-capture-task-target ()
-    (let* ((targets
-            (delq nil
-                  (org-map-entries
-                   (lambda ()
-                     (unless (org-get-todo-state)
-                       (cons
-                        (substring-no-properties
-                         (org-display-outline-path nil t "/" t))
-                        (point-marker))))
-                   nil 'file))))
-      (if (null targets)
-          (progn
-            (goto-char (point-max))
-            (unless (bolp) (insert "\n")))
-          (let* ((headings (delete-dups (mapcar #'car targets)))
-                 (choice (completing-read "Heading: " headings nil t))
-                 (marker (cdr (assoc choice targets))))
-            (goto-char marker))
-          (if marker
-              (goto-char marker)
-            (goto-char (point-max))
-            (unless (bolp) (insert "\n"))
-            (insert "* inbox\n")
-            (forward-line -1))))))
+(defun my/org-capture-link-template ()
+  (org-link-make-string
+   my/org-capture-link-url
+   my/org-capture-link-description))
 
-(defun my/org-capture-english-target ()
-  (goto-char (point-max))
-  (unless (bolp)
-    (insert "\n")))
+(defun my/org-capture-link-target ()
+  (setq my/org-capture-link-url
+        (string-trim (read-string "Insert link: ")))
 
-(after! org
+  (when (string-empty-p my/org-capture-link-url)
+    (user-error "Link cannot be empty"))
+
+  (setq my/org-capture-link-description
+        (string-trim (read-string "Description: ")))
+
+  (when (string-empty-p my/org-capture-link-description)
+    (user-error "Description cannot be empty"))
+
+  (let (targets)
+    (org-map-entries
+     (lambda ()
+       (let* ((parts
+               (save-excursion
+                 (let ((path (list (org-get-heading t t t t))))
+                   (while (org-up-heading-safe)
+                     (push (org-get-heading t t t t) path))
+                   path)))
+              (heading (mapconcat #'identity parts "/")))
+         (push (cons heading (copy-marker (point))) targets)))
+     nil 'file)
+
+    (setq targets (nreverse targets))
+
+    (if targets
+        (let* ((headings (delete-dups (mapcar #'car targets)))
+               (inbox
+                (cl-find-if
+                 (lambda (heading)
+                   (string=
+                    (car (last (split-string heading "/" t)))
+                    "inbox"))
+                 headings))
+               (choice
+                (completing-read
+                 (if inbox
+                     (format "Heading (default %s): " inbox)
+                   "Heading: ")
+                 headings nil t nil nil inbox))
+               (marker (cdr (assoc choice targets))))
+
+          ;; Position at the end of the selected heading's body,
+          ;; immediately before the next heading.
+          (goto-char marker)
+          (org-back-to-heading t)
+          (forward-line 1)
+
+          (if (re-search-forward org-heading-regexp nil t)
+              (beginning-of-line)
+            (goto-char (point-max)))
+
+          (unless (bolp)
+            (insert "\n")))
+
+      ;; Create inbox if the file has no headings.
+      (goto-char (point-max))
+      (unless (bolp)
+        (insert "\n"))
+      (insert "* inbox\n"))))
+
+  ;; capture templates
   (setq org-capture-templates
         '(("t" "task" entry
-             (file+function my/org-select-task-file
-                            my/org-capture-task-target)
-             "* TODO %?\n"
-             :empty-lines 0)
+           (file+function my/org-select-task-file
+                          my/org-capture-task-target)
+           "* TODO %?\n"
+           :empty-lines 0)
 
           ("r" "refile" plain
            (file "~/org/refile.org")
@@ -319,8 +375,15 @@
            (file+function "~/org/notes/english.org"
                           my/org-capture-english-target)
            nil
-           :empty-lines 0))))
+           :empty-lines 0)
 
+          ("l" "link" plain
+           (file+function "~/org/notes/links.org"
+                          my/org-capture-link-target)
+           "%(my/org-capture-link-template)\n"
+           :empty-lines 0
+           :empty-lines-after 1))))
+          
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `after!' block, otherwise Doom's defaults may override your settings. E.g.
 ;;
