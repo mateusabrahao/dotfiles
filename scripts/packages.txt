@@ -8,7 +8,6 @@ dosfstools
 efibootmgr
 fastfetch
 feh
-firefox
 htop
 i3-wm
 i3lock
