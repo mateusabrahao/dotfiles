@@ -280,6 +280,43 @@
                  nil t)))
           (cdr (assoc choice choices))))))
 
+  (defun my/org-capture-task-target ()
+    (let ((file (my/org-select-task-file)))
+      (set-buffer (find-file-noselect file))
+      (goto-char (point-max))
+
+      (let* ((targets
+              (delq nil
+                    (org-map-entries
+                     (lambda ()
+                       (unless (org-get-todo-state)
+                         (cons
+                          (substring-no-properties
+                           (org-display-outline-path nil t "/" t))
+                          (point-marker))))
+                     nil 'file)))
+             (headings (delete-dups (mapcar #'car targets))))
+
+        (cond
+         ;; No headings: create inbox
+         ((null headings)
+          (goto-char (point-max))
+          (unless (bolp)
+            (insert "\n"))
+          (insert "* inbox\n")
+          (forward-line -1))
+
+         ;; Only one heading: use it automatically
+         ((= (length headings) 1)
+          (goto-char (cdr (assoc (car headings) targets))))
+
+         ;; Multiple headings: ask which one
+         (t
+          (let* ((choice (completing-read
+                          "Heading: " headings nil t))
+                 (marker (cdr (assoc choice targets))))
+            (goto-char marker)))))))
+
 (defvar my/org-capture-link-url nil)
 (defvar my/org-capture-link-description nil)
 
@@ -352,11 +389,15 @@
         (insert "\n"))
       (insert "* inbox\n"))))
 
+(defun my/org-capture-english-target ()
+  (goto-char (point-max))
+  (unless (bolp)
+    (insert "\n")))
+
   ;; capture templates
   (setq org-capture-templates
         '(("t" "task" entry
-           (file+function my/org-select-task-file
-                          my/org-capture-task-target)
+           (function my/org-capture-task-target)
            "* TODO %?\n"
            :empty-lines 0)
 
