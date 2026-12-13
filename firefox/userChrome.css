@@ -121,13 +121,13 @@
 }
 
 /*fade out unloaded firefox native tabs*/
-.tabbrowser-tab[pending] .tab-icon-stack {
+/*.tabbrowser-tab[pending] .tab-icon-stack {
   opacity: 0.48 !important;
   transition: opacity 0.3s ease;
 }
 .tabbrowser-tab[pending] .tab-label {
   opacity: 0.65 !important;
-}
+}*/
 
 /*--- SIDEBERY ---*/
 
@@ -179,6 +179,7 @@
   max-width: var(--uc-sidebar-width) !important;
   width: var(--uc-sidebar-width) !important;
   will-change: min-width, max-width !important;
+  padding: 2px 0 0 0 !important;
   transition: 
     min-width var(--uc-autohide-transition-duration) ease,
     max-width var(--uc-autohide-transition-duration) ease !important;
@@ -230,7 +231,7 @@
 
 #sidebar {
     margin: 0 !important;
-    padding: 2px 0 0 0 !important;
+    padding: 0 !important;
     left: 0 !important;
     inset-inline-start: 0 !important;
 }
