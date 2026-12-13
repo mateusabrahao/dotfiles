@@ -210,7 +210,7 @@ exec --no-startup-id dunst
 
 # application rules
         # firefox
-                assign [class="Firefox"] → 1
+                assign [class="Waterfox"] → 1
 
 
 # battery notification
