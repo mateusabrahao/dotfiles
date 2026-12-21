@@ -42,7 +42,6 @@
 ;; change `org-directory'. It must be set before org loads!
 (setq org-directory "~/org/")
 (setq org-roam-directory (file-truename "~/org/roam/"))
-(setq org-agenda-files (list org-directory))
 
 (setq org-id-locations-file "~/org/roam/.orgids")
 (setq org-attach-id-dir "~/org/roam/.attach/")
@@ -83,7 +82,6 @@
          ("C-c n i" . org-roam-node-insert)
          ("C-c n c" . org-roam-capture))
   :config
-  ;; If you're using a vertical completion framework, you might want a more informative completion interface
   (org-roam-db-autosync-mode)
   ;; If using org-roam-protocol
   (require 'org-roam-protocol))
@@ -106,12 +104,23 @@
        "q" 'toggle-input-method))
 
 (setq projectile-enable-caching nil)
+
 (after! browse-url
   (when (eq system-type 'android)
     (setq browse-url-browser-function #'browse-url-xdg-open)))
 
+(setq amalgamating-undo-limit 2)
+(after! vundo
+  (setq vundo-compact-display t))
+
 (after! org
-  (setq org-hide-emphasis-markers t))
+  (setq org-startup-with-inline-images t))
+
+(after! org
+  (setq org-hide-emphasis-markers t
+        org-pretty-entities t
+        org-pretty-entities-include-sub-superscripts t
+        org-use-sub-superscripts t))
 
 (use-package! org-appear
   :hook (org-mode . org-appear-mode)
@@ -120,45 +129,8 @@
         org-appear-autolinks t
         org-appear-autosubmarkers t))
 
-(defun my/capture-today ()
-  (interactive)
-  (let* ((dir "~/org/daily/")
-         (date (format-time-string "%Y-%m-%d"))
-         (weekday (format-time-string "%a" nil "C"))
-         (file (expand-file-name (concat date ".org") dir))
-         (template (abbrev-expansion "today")))
-    (unless (file-exists-p file)
-      (make-directory dir t)
-      (with-temp-file file
-        (insert (format "#+title: %s %s\n%s"
-                        date
-                        weekday
-                        template))))
-    (find-file file)))
-
-(defun my/capture-yesterday ()
-  (interactive)
-  (let* ((dir "~/org/daily/")
-         (yesterday (time-subtract (current-time) (days-to-time 1)))
-         (date (format-time-string "%Y-%m-%d" yesterday))
-         (weekday (format-time-string "%a" yesterday "C"))
-         (file (expand-file-name (concat date ".org") dir))
-         (template (abbrev-expansion "today")))
-    (unless (file-exists-p file)
-      (make-directory dir t)
-      (with-temp-file file
-        (insert (format "#+title: %s %s\n%s"
-                        date
-                        weekday
-                        (or template "")))))
-    (find-file file)))
-
 (map! :leader
-      :prefix ("i" . "insert")
-      :desc "Capture today"
-      "h" #'my/capture-today
-      :desc "Goto yesterday"
-      "y" #'my/goto-yesterday
+      :prefix ("o" . "open")
       :desc "Org directory"
       "o" (lambda ()
             (interactive)
@@ -176,7 +148,67 @@
   (setq dired-omit-files (concat dired-omit-files "\\|^\\..+$")))
 (add-hook 'dired-mode-hook 'dired-omit-mode)
 
-; pushes the dashboard further away (useful only if the font size is 13 or larger, since anything bigger than that causes the dashboard to no longer fit on the screen)
+;; Daily note
+(defun my/capture-today ()
+  (interactive)
+  (let* ((dir (expand-file-name "~/org/daily/"))
+         (date (format-time-string "%Y-%m-%d"))
+         (file (expand-file-name (concat date ".org") dir))
+         (template (expand-file-name "template.org" dir)))
+    (unless (file-exists-p file)
+      (unless (file-readable-p template)
+        (user-error "Template not found: %s" template))
+      (with-temp-file file
+        (insert (format "#+title: %s\n" date))
+        (insert-file-contents template)))
+    (find-file file)
+    (let ((pos (save-excursion
+                 (goto-char (point-min))
+                 (search-forward "%?" nil t))))
+      (when pos
+        (evil-insert-state)
+        (goto-char (- pos 2))
+        (delete-char 2)
+        (save-buffer)))))
+
+(defun my/goto-yesterday ()
+  (interactive)
+  (let* ((dir (expand-file-name "~/org/daily/"))
+         (date (format-time-string "%Y-%m-%d"
+                                   (time-subtract (current-time)
+                                                  (days-to-time 1))))
+         (file (expand-file-name (concat date ".org") dir))
+         (template (expand-file-name "template.org" dir)))
+    (cond
+     ((file-exists-p file)
+      (find-file file))
+
+     ((y-or-n-p (format "Daily note for %s does not exist! Create it? "
+                        date))
+      (unless (file-readable-p template)
+        (user-error "Template not found: %s" template))
+      (with-temp-file file
+        (insert (format "#+title: %s\n" date))
+        (insert-file-contents template))
+      (find-file file)))))
+
+(defun my/find-date ()
+  (interactive)
+  (let* ((date (org-read-date nil nil nil "Find daily-note: "))
+         (file (expand-file-name
+                (concat date ".org")
+                "~/org/daily/")))
+    (if (file-exists-p file)
+        (find-file file)
+      (user-error "Daily note not found: %s" date))))
+
+(map! :leader
+      (:prefix ("n d" . "daily")
+       :desc "today"     "j" #'my/capture-today
+       :desc "yesterday" "y" #'my/goto-yesterday
+       :desc "find date" "d" #'my/find-date))
+
+;; Pushes the dashboard further away (useful only if the font size is 13 or larger, since anything bigger than that causes the dashboard to no longer fit on the screen)
 (defun my/doom-dashboard-font-size ()
   (face-remap-add-relative 'default :height 90)
   (face-remap-add-relative 'doom-dashboard-banner :height 90))
@@ -240,10 +272,10 @@
             :after
             #'my/doom-dashboard-fix-vertical-centering)
 
-; org capture
+;; Org capture
 (after! org
 
-  ;; tasks
+  ;; Tasks
   (defvar my/org-task-files-directory "~/org/")
 
   (defun my/org-select-task-file ()
@@ -298,13 +330,9 @@
              (headings (delete-dups (mapcar #'car targets))))
 
         (cond
-         ;; No headings: create inbox
+         ;; No headings: insert task directly into the file
          ((null headings)
-          (goto-char (point-max))
-          (unless (bolp)
-            (insert "\n"))
-          (insert "* inbox\n")
-          (forward-line -1))
+          (goto-char (point-max)))
 
          ;; Only one heading: use it automatically
          ((= (length headings) 1)
@@ -370,8 +398,7 @@
                  headings nil t nil nil inbox))
                (marker (cdr (assoc choice targets))))
 
-          ;; Position at the end of the selected heading's body,
-          ;; immediately before the next heading.
+          ;; Position at the end of the selected heading's body immediately before the next heading
           (goto-char marker)
           (org-back-to-heading t)
           (forward-line 1)
@@ -383,7 +410,7 @@
           (unless (bolp)
             (insert "\n")))
 
-      ;; Create inbox if the file has no headings.
+      ;; Create inbox if the file has no headings
       (goto-char (point-max))
       (unless (bolp)
         (insert "\n"))
@@ -394,7 +421,7 @@
   (unless (bolp)
     (insert "\n")))
 
-  ;; capture templates
+  ;; Capture templates
   (setq org-capture-templates
         '(("t" "task" entry
            (function my/org-capture-task-target)
