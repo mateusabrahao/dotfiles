@@ -191,19 +191,61 @@
         (insert-file-contents template))
       (find-file file)))))
 
-(defun my/find-date ()
+(defun my/create-tomorrow ()
   (interactive)
-  (let* ((date (org-read-date nil nil nil "Find daily-note: "))
-         (file (expand-file-name
-                (concat date ".org")
-                "~/org/daily/")))
+  (let* ((dir (expand-file-name "~/org/daily/"))
+         (date (format-time-string "%Y-%m-%d"
+                                   (time-add (current-time)
+                                             (days-to-time 1))))
+         (file (expand-file-name (concat date ".org") dir))
+         (template (expand-file-name "template.org" dir)))
     (if (file-exists-p file)
         (find-file file)
-      (user-error "Daily note not found: %s" date))))
+      (unless (file-readable-p template)
+        (user-error "Template not found: %s" template))
+      (with-temp-file file
+        (insert (format "#+title: %s\n" date))
+        (insert-file-contents template))
+      (find-file file)
+      (let ((pos (save-excursion
+                   (goto-char (point-min))
+                   (search-forward "%?" nil t))))
+        (when pos
+          (evil-insert-state)
+          (goto-char (- pos 2))
+          (delete-char 2)
+          (save-buffer))))))
+
+(defun my/find-date ()
+  (interactive)
+  (require 'org)
+  (let* ((date (org-read-date nil nil nil "Find daily-note: "))
+         (dir (expand-file-name "~/org/daily/"))
+         (file (expand-file-name (concat date ".org") dir))
+         (template (expand-file-name "template.org" dir)))
+    (if (file-exists-p file)
+        (find-file file)
+      (when (y-or-n-p (format "Daily note for %s does not exist! Create it? "
+                              date))
+        (unless (file-readable-p template)
+          (user-error "Template not found: %s" template))
+        (with-temp-file file
+          (insert (format "#+title: %s\n" date))
+          (insert-file-contents template))
+        (find-file file)
+        (let ((pos (save-excursion
+                     (goto-char (point-min))
+                     (search-forward "%?" nil t))))
+          (when pos
+            (evil-insert-state)
+            (goto-char (- pos 2))
+            (delete-char 2)
+            (save-buffer)))))))
 
 (map! :leader
       (:prefix ("n d" . "daily")
-       :desc "today"     "j" #'my/capture-today
+       :desc "today" "j" #'my/capture-today
+       :desc "tomorrow" "t" #'my/create-tomorrow
        :desc "yesterday" "y" #'my/goto-yesterday
        :desc "find date" "d" #'my/find-date))
 
