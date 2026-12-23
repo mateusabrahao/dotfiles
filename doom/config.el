@@ -43,10 +43,10 @@
 (setq org-directory "~/org/")
 (setq org-roam-directory (file-truename "~/org/roam/"))
 
+(setq org-roam-file-extensions '("org"))
+
 (setq org-id-locations-file "~/org/roam/.orgids")
 (setq org-attach-id-dir "~/org/roam/.attach/")
-
-(setq org-roam-file-extensions '("org"))
 
 ;; (use-package! pangu-spacing
 ;;   :ensure t
@@ -83,8 +83,7 @@
          ("C-c n c" . org-roam-capture))
   :config
   (org-roam-db-autosync-mode)
-  ;; If using org-roam-protocol
-  (require 'org-roam-protocol))
+  (require 'org-roam-protocol)) ;; If using org-roam-protocol
 
 (use-package! org-roam-ui
   :after org-roam
