@@ -147,6 +147,12 @@
   (setq dired-omit-files (concat dired-omit-files "\\|^\\..+$")))
 (add-hook 'dired-mode-hook 'dired-omit-mode)
 
+;; Company
+(after! company
+  (map! :map company-active-map
+        "TAB" #'company-complete-common
+        [tab] #'company-complete-common))
+
 ;; Daily note
 (defun my/capture-today ()
   (interactive)
