@@ -386,81 +386,83 @@
                  (marker (cdr (assoc choice targets))))
             (goto-char marker)))))))
 
-(defvar my/org-capture-link-url nil)
-(defvar my/org-capture-link-description nil)
+  ;; Links
+  (defvar my/org-capture-link-url nil)
+  (defvar my/org-capture-link-description nil)
 
-(defun my/org-capture-link-template ()
-  (org-link-make-string
-   my/org-capture-link-url
-   my/org-capture-link-description))
+  (defun my/org-capture-link-template ()
+    (org-link-make-string
+     my/org-capture-link-url
+     my/org-capture-link-description))
 
-(defun my/org-capture-link-target ()
-  (setq my/org-capture-link-url
-        (string-trim (read-string "Insert link: ")))
+  (defun my/org-capture-link-target ()
+    (setq my/org-capture-link-url
+          (string-trim (read-string "Insert link: ")))
 
-  (when (string-empty-p my/org-capture-link-url)
-    (user-error "Link cannot be empty"))
+    (when (string-empty-p my/org-capture-link-url)
+      (user-error "Link cannot be empty"))
 
-  (setq my/org-capture-link-description
-        (string-trim (read-string "Description: ")))
+    (setq my/org-capture-link-description
+          (string-trim (read-string "Description: ")))
 
-  (when (string-empty-p my/org-capture-link-description)
-    (user-error "Description cannot be empty"))
+    (when (string-empty-p my/org-capture-link-description)
+      (setq my/org-capture-link-description nil))
 
-  (let (targets)
-    (org-map-entries
-     (lambda ()
-       (let* ((parts
-               (save-excursion
-                 (let ((path (list (org-get-heading t t t t))))
-                   (while (org-up-heading-safe)
-                     (push (org-get-heading t t t t) path))
-                   path)))
-              (heading (mapconcat #'identity parts "/")))
-         (push (cons heading (copy-marker (point))) targets)))
-     nil 'file)
+    (let (targets)
+      (org-map-entries
+       (lambda ()
+         (let* ((parts
+                 (save-excursion
+                   (let ((path (list (org-get-heading t t t t))))
+                     (while (org-up-heading-safe)
+                       (push (org-get-heading t t t t) path))
+                     path)))
+                (heading (mapconcat #'identity parts "/")))
+           (push (cons heading (copy-marker (point))) targets)))
+       nil 'file)
 
-    (setq targets (nreverse targets))
+      (setq targets (nreverse targets))
 
-    (if targets
-        (let* ((headings (delete-dups (mapcar #'car targets)))
-               (inbox
-                (cl-find-if
-                 (lambda (heading)
-                   (string=
-                    (car (last (split-string heading "/" t)))
-                    "inbox"))
-                 headings))
-               (choice
-                (completing-read
-                 (if inbox
-                     (format "Heading (default %s): " inbox)
-                   "Heading: ")
-                 headings nil t nil nil inbox))
-               (marker (cdr (assoc choice targets))))
+      (if targets
+          (let* ((headings (delete-dups (mapcar #'car targets)))
+                 (inbox
+                  (cl-find-if
+                   (lambda (heading)
+                     (string=
+                      (car (last (split-string heading "/" t)))
+                      "inbox"))
+                   headings))
+                 (choice
+                  (completing-read
+                   (if inbox
+                       (format "Heading (default %s): " inbox)
+                     "Heading: ")
+                   headings nil t nil nil inbox))
+                 (marker (cdr (assoc choice targets))))
 
-          ;; Position at the end of the selected heading's body immediately before the next heading
-          (goto-char marker)
-          (org-back-to-heading t)
-          (forward-line 1)
+            ;; Position at the end of the selected heading's body immediately before the next heading
+            (goto-char marker)
+            (org-back-to-heading t)
+            (forward-line 1)
 
-          (if (re-search-forward org-heading-regexp nil t)
-              (beginning-of-line)
-            (goto-char (point-max)))
+            (if (re-search-forward org-heading-regexp nil t)
+                (beginning-of-line)
+              (goto-char (point-max)))
 
-          (unless (bolp)
-            (insert "\n")))
+            (unless (bolp)
+              (insert "\n")))
 
-      ;; Create inbox if the file has no headings
-      (goto-char (point-max))
-      (unless (bolp)
-        (insert "\n"))
-      (insert "* inbox\n"))))
+        ;; Create inbox if the file has no headings
+        (goto-char (point-max))
+        (unless (bolp)
+          (insert "\n"))
+        (insert "* inbox\n"))))
 
-(defun my/org-capture-english-target ()
-  (goto-char (point-max))
-  (unless (bolp)
-    (insert "\n")))
+  ;; English
+  (defun my/org-capture-english-target ()
+    (goto-char (point-max))
+    (unless (bolp)
+      (insert "\n")))
 
   ;; Capture templates
   (setq org-capture-templates
@@ -492,7 +494,7 @@
            "%(my/org-capture-link-template)\n"
            :empty-lines 0
            :empty-lines-after 1))))
-          
+
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `after!' block, otherwise Doom's defaults may override your settings. E.g.
 ;;
