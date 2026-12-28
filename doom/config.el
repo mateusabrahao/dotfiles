@@ -42,10 +42,6 @@
 ;; change `org-directory'. It must be set before org loads!
 (setq org-directory "~/org/")
 (setq org-roam-directory (file-truename "~/org/roam/"))
-(after! org
-  (setq org-agenda-files
-        '("~/org/daily/"
-          "~/org/todo.org")))
 
 (setq org-roam-file-extensions '("org"))
 
