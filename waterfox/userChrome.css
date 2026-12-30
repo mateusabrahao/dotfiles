@@ -149,6 +149,11 @@
   display: none !important;
 }
 
+/*hide adjacent separators*/
+menupopup menuseparator + menuseparator {
+  display: none !important;
+}
+
 /*autohide sidebar*/
 :root {
     --uc-sidebar-width: 54px;
