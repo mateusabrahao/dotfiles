@@ -52,7 +52,7 @@ zip
 ripgrep
 redshift
 tk
-ttf-sourcecodepro-nerd
+#ttf-sourcecodepro-nerd
 fd
 npm
 cmake
